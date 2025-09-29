@@ -1,10 +1,9 @@
 package com.example.feuille_service_application.service;
 
 import com.example.feuille_service_application.dto.AffectationDTO;
-import com.example.feuille_service_application.entity.Affectation;
-import com.example.feuille_service_application.entity.Navire;
-import com.example.feuille_service_application.entity.Operateur;
-import com.example.feuille_service_application.entity.User;
+import com.example.feuille_service_application.dto.OperateurInfoDTO;
+import com.example.feuille_service_application.dto.OperateurShiftDTO;
+import com.example.feuille_service_application.entity.*;
 import com.example.feuille_service_application.repository.AffectationRepository;
 import com.example.feuille_service_application.repository.NavireRepository;
 import com.example.feuille_service_application.repository.OperateurRepository;
@@ -13,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -70,5 +72,49 @@ public class AffectationService {
         Affectation affectation = affectationRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Affectation non trouvée"));
         affectationRepository.delete(affectation);
+    }
+    // --- Endpoint 1 : infos de base d'un opérateur
+    public OperateurInfoDTO getOperateurInfo(Long operateurId) {
+        Operateur operateur = operateurRepository.findById(operateurId)
+                .orElseThrow(() -> new RuntimeException("Opérateur non trouvé"));
+
+        List<Affectation> affectations = affectationRepository.findAllByOperateurId(operateurId);
+
+        int joursTravailles = (int) affectations.stream()
+                .map(a -> a.getDateAffectation().toLocalDate())
+                .distinct()
+                .count();
+
+        int totalHeures = affectations.size() * 8; // Chaque shift = 8h
+
+        return OperateurInfoDTO.builder()
+                .matricule(operateur.getMatricule())
+                .nomComplet(operateur.getNomComplet())
+                .joursTravailles(joursTravailles)
+                .totalHeures(totalHeures)
+                .build();
+    }
+
+    // --- Endpoint 2 : compteur d'heures par shift
+    public OperateurShiftDTO getHeuresParShift(Long operateurId) {
+        Operateur operateur = operateurRepository.findById(operateurId)
+                .orElseThrow(() -> new RuntimeException("Opérateur non trouvé"));
+
+        List<Affectation> affectations = affectationRepository.findAllByOperateurId(operateurId);
+
+        Map<Shift, Integer> heuresParShift = new EnumMap<>(Shift.class);
+        for (Shift s : Shift.values()) {
+            heuresParShift.put(s, 0);
+        }
+
+        for (Affectation a : affectations) {
+            heuresParShift.put(a.getShift(), heuresParShift.get(a.getShift()) + 8); // Chaque shift = 8h
+        }
+
+        return OperateurShiftDTO.builder()
+                .matricule(operateur.getMatricule())
+                .nomComplet(operateur.getNomComplet())
+                .heuresParShift(heuresParShift)
+                .build();
     }
 }

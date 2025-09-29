@@ -1,6 +1,8 @@
 package com.example.feuille_service_application.controller;
 
 import com.example.feuille_service_application.dto.AffectationDTO;
+import com.example.feuille_service_application.dto.OperateurInfoDTO;
+import com.example.feuille_service_application.dto.OperateurShiftDTO;
 import com.example.feuille_service_application.entity.Affectation;
 import com.example.feuille_service_application.service.AffectationService;
 import lombok.RequiredArgsConstructor;
@@ -40,5 +42,19 @@ public class AffectationController {
     @GetMapping
     public List<Affectation> getAllAffectations() {
         return affectationService.affectationRepository.findAll();
+    }
+
+    // --- Infos de base
+    @PreAuthorize("hasRole('CHEF_ESCALE')")
+    @GetMapping("/operateur/{id}/info")
+    public OperateurInfoDTO getOperateurInfo(@PathVariable Long id) {
+        return affectationService.getOperateurInfo(id);
+    }
+
+    // --- Compteur d'heures par shift
+    @PreAuthorize("hasRole('CHEF_ESCALE')")
+    @GetMapping("/operateur/{id}/heures-shift")
+    public OperateurShiftDTO getHeuresParShift(@PathVariable Long id) {
+        return affectationService.getHeuresParShift(id);
     }
 }
